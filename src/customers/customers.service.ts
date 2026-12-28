@@ -10,9 +10,16 @@ import {
   ErrorCode,
 } from '../common/exceptions';
 import { saveWithNextNumber } from '../common/utils/next-number.util';
+import { ProjectStatus } from '../projects/project-status.enum';
 
 export interface CustomerDetail extends CustomerEntity {
   notes: NoteEntity[];
+}
+
+/** Kunde in der Liste, mit offenen (aktiven) und allen Projekten. */
+export interface CustomerWithProjectCounts extends CustomerEntity {
+  openProjectCount: number;
+  projectCount: number;
 }
 
 @Injectable()
@@ -30,14 +37,41 @@ export class CustomersService {
    * @param organizationIds - undefined = kein Org-Filter (nur für Administratoren
    * zulässig), leeres Array = User gehört keiner Organisation an -> keine Kunden
    */
-  async findAll(organizationIds?: string[]): Promise<CustomerEntity[]> {
+  async findAll(
+    organizationIds?: string[],
+  ): Promise<CustomerWithProjectCounts[]> {
     if (organizationIds && organizationIds.length === 0) {
       return [];
     }
 
-    return this.repo.find({
+    const customers = await this.repo.find({
       where: organizationIds ? { organizationId: In(organizationIds) } : {},
       order: { name: 'ASC' },
+    });
+    if (customers.length === 0) return [];
+
+    // Projektzahlen aller Kunden in einer Abfrage. Offen = aktiv und nicht
+    // archiviert (archiviert wird nur beim Rueckfall auf den Free-Tarif).
+    const counts = await this.projectRepo
+      .createQueryBuilder('p')
+      .select('p.customerId', 'customerId')
+      .addSelect('COUNT(*)', 'total')
+      .addSelect(
+        'COUNT(*) FILTER (WHERE p.status = :active AND p."archivedAt" IS NULL)',
+        'open',
+      )
+      .where('p.customerId IN (:...ids)', { ids: customers.map((c) => c.id) })
+      .setParameter('active', ProjectStatus.ACTIVE)
+      .groupBy('p.customerId')
+      .getRawMany<{ customerId: string; total: string; open: string }>();
+    const byCustomer = new Map(counts.map((row) => [row.customerId, row]));
+
+    return customers.map((customer) => {
+      const row = byCustomer.get(customer.id);
+      return Object.assign(customer, {
+        openProjectCount: Number(row?.open ?? 0),
+        projectCount: Number(row?.total ?? 0),
+      });
     });
   }
 
