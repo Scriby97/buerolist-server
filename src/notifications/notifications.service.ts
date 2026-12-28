@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
   DEFAULT_REMINDER_TIME,
+  DEFAULT_REMINDER_WEEKDAYS,
   EntryReminderEntity,
 } from './entry-reminder.entity';
 import { PushSubscriptionEntity } from './push-subscription.entity';
@@ -35,6 +36,7 @@ export class NotificationsService {
       enabled: false,
       reminderTime: DEFAULT_REMINDER_TIME,
       timezone: 'Europe/Zurich',
+      weekdays: DEFAULT_REMINDER_WEEKDAYS,
     });
   }
 
@@ -42,6 +44,7 @@ export class NotificationsService {
     userId: string,
     enabled: boolean,
     time: string,
+    weekdays?: number[],
   ): Promise<EntryReminderEntity> {
     let reminder = await this.reminderRepository.findOne({
       where: { userId },
@@ -51,6 +54,9 @@ export class NotificationsService {
     }
     reminder.enabled = enabled;
     reminder.reminderTime = time;
+    if (weekdays) {
+      reminder.weekdays = [...weekdays].sort((a, b) => a - b);
+    }
     return this.reminderRepository.save(reminder);
   }
 

@@ -18,6 +18,12 @@ export function zurichDateKey(date: Date): string {
   return dateKeyFormatter.format(date);
 }
 
+/** ISO-Wochentag in der Schweiz: 1 = Montag ... 7 = Sonntag. */
+export function zurichIsoWeekday(date: Date): number {
+  const [year, month, day] = zurichDateKey(date).split('-').map(Number);
+  return new Date(Date.UTC(year, month - 1, day)).getUTCDay() || 7;
+}
+
 /** Montag der Woche von `now` (Schweizer Kalender) als "YYYY-MM-DD". */
 export function currentWeekStartKey(now: Date = new Date()): string {
   const [year, month, day] = zurichDateKey(now).split('-').map(Number);

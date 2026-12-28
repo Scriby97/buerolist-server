@@ -2,6 +2,7 @@ import {
   currentWeekStartKey,
   isInCurrentWorkWeek,
   zurichDateKey,
+  zurichIsoWeekday,
 } from './work-week.util';
 
 describe('work-week.util', () => {
@@ -39,5 +40,13 @@ describe('work-week.util', () => {
         isInCurrentWorkWeek(new Date('2026-10-12T07:00:00+02:00'), now),
       ).toBe(false);
     });
+  });
+});
+
+describe('zurichIsoWeekday', () => {
+  it('rechnet in Schweizer Zeit: Sonntag 23:30 UTC ist schon Montag', () => {
+    expect(zurichIsoWeekday(new Date('2026-12-26T12:00:00Z'))).toBe(6); // Samstag
+    expect(zurichIsoWeekday(new Date('2026-12-27T12:00:00Z'))).toBe(7); // Sonntag
+    expect(zurichIsoWeekday(new Date('2026-12-27T23:30:00Z'))).toBe(1); // Montag 00:30
   });
 });

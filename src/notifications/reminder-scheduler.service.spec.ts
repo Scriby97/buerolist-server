@@ -78,6 +78,23 @@ describe('ReminderSchedulerService.processReminder', () => {
     );
   });
 
+  describe('Wochentage', () => {
+    afterEach(() => jest.useRealTimers());
+
+    it('erinnert nicht an einem nicht gewaehlten Tag (Samstag bei Mo-Fr)', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-26T16:30:00Z') }); // Sa 17:30
+      await service.processReminder({ ...reminder, weekdays: [1, 2, 3, 4, 5] });
+      expect(webpush.sendNotification).not.toHaveBeenCalled();
+      expect(notifications.markSent).not.toHaveBeenCalled();
+    });
+
+    it('erinnert an einem gewaehlten Tag', async () => {
+      jest.useFakeTimers({ now: new Date('2026-12-28T16:30:00Z') }); // Mo 17:30
+      await service.processReminder({ ...reminder, weekdays: [1, 2, 3, 4, 5] });
+      expect(webpush.sendNotification).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('sendet eine Erinnerung, wenn heute noch nichts erfasst wurde', async () => {
     await service.processReminder(reminder);
     expect(webpush.sendNotification).toHaveBeenCalledTimes(1);

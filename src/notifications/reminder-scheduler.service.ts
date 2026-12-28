@@ -12,7 +12,10 @@ import {
 import { NotificationsService } from './notifications.service';
 import { TimeEntryEntity } from '../time-entries/time-entry.entity';
 import { AbsenceEntity } from '../absences/absence.entity';
-import { zurichDateKey } from '../common/utils/work-week.util';
+import {
+  zurichDateKey,
+  zurichIsoWeekday,
+} from '../common/utils/work-week.util';
 
 /**
  * Beginn des heutigen Tages (00:00 Europe/Zurich) als Date - Render laeuft in
@@ -124,6 +127,14 @@ export class ReminderSchedulerService {
 
   async processReminder(reminder: EntryReminderEntity): Promise<void> {
     const now = new Date();
+
+    // Nur an den gewaehlten Wochentagen (fehlt die Angabe: jeden Tag)
+    if (
+      reminder.weekdays &&
+      !reminder.weekdays.includes(zurichIsoWeekday(now))
+    ) {
+      return;
+    }
 
     // Pro Kalendertag (Schweizer Zeit) hoechstens einmal
     if (
